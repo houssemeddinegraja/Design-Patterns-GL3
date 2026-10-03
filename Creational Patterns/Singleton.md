@@ -1,5 +1,4 @@
-# Singleton (Creational Pattern)
-
+# Singleton
 Source: [refactoring.guru/design-patterns/singleton](https://refactoring.guru/design-patterns/singleton), simplified.
 
 ---
