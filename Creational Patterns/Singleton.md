@@ -1,6 +1,6 @@
 # Singleton
-
-
+### *Est-ce qu’il y a, par nature, exactement un seul objet de ce type dans tout le programme, que tout le monde doit partager ?*
+---
 ## 1. Intention
 
 S'assurer qu'une classe n'a **qu'une seule instance**, et fournir à tout le programme **un seul point d'accès** à cette instance.
