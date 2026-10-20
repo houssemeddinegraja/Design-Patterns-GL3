@@ -1,155 +1,207 @@
 # Singleton
-Source: [refactoring.guru/design-patterns/singleton](https://refactoring.guru/design-patterns/singleton), simplified.
+
+
+## 1. Intention
+
+S'assurer qu'une classe n'a **qu'une seule instance**, et fournir à tout le programme **un seul point d'accès** à cette instance.
+
+**Vocabulaire**
+- **Classe** : un modèle (un gabarit).
+- **Instance** : un objet créé à partir de ce modèle.
+- **Constructeur** : la fonction spéciale qui s'exécute à l'appel de `new`, pour initialiser un nouvel objet.
 
 ---
 
-## 1. Intent
+## 2. Le problème (deux problèmes à la fois)
 
-Make sure a class has **only one instance**, and give the whole program **one access point** to it.
+1. **Une seule instance.** Certaines choses ne doivent exister qu'une fois, comme une connexion à une base de données ou un fichier partagé par tout le programme. Mais un constructeur normal renvoie *toujours* un nouvel objet, donc `new` seul ne permet pas d'obtenir ce comportement.
+```java
+class Database {
+    // Constructeur normal et public : n'importe qui peut écrire `new Database()`
+    public Database() {
+        System.out.println("Connexion à la base de données...");
+    }
+    public void query(String sql) {
+        System.out.println("Exécution : " + sql);
+    }
+}
+class Probleme1 {
+    public static void main(String[] args) {
+        // Partie "login" du programme
+        Database a = new Database();   // affiche "Connexion..."
+        // Partie "recherche" du programme
+        Database b = new Database();   // affiche "Connexion..." encore une fois
+        // Deux connexions différentes vers la même base : gaspillage et conflits possibles
+        System.out.println(a == b);    // false : deux objets distincts
+    }
+}
+```
+`new` crée toujours un nouvel objet. Rien dans le code n’empêche chaque partie du programme d’ouvrir sa propre connexion.
 
-**Vocabulary**
-- **Class**: a template.
-- **Instance**: one object made from that template.
-- **Constructor**: the special function that runs on `new`, to set up a new object.
+2. **Accessible de partout.** Chaque partie du programme doit pouvoir obtenir cet unique objet. Une variable globale ferait l'affaire, mais n'importe quel code pourrait l'écraser et casser l'application. On veut un accès de type global, *mais protégé*.
+
+```java
+class AppGlobals {
+    // "Variable globale" : créée une fois, accessible de partout
+    public static Database db = new Database();
+}
+class PartieA {
+    static void travailler() {
+        AppGlobals.db.query("SELECT * FROM users");   // fonctionne
+    }
+}
+class PartieB {
+    static void bug() {
+        // Un code fautif (ou malveillant) peut écraser la variable globale !
+        AppGlobals.db = null;
+    }
+}
+class Probleme2 {
+    public static void main(String[] args) {
+        PartieA.travailler();   // OK
+        PartieB.bug();          // écrase db
+        PartieA.travailler();   // NullPointerException : l'application plante
+        // Et rien n'empêche non plus ceci : le problème 1 est toujours là
+        Database autre = new Database();   // une deuxième instance malgré la variable globale
+    }
+}
+```
+La variable globale donne bien un accès de partout, mais elle a deux défauts :
+
+* **Elle n’est pas protégée** : n’importe quel code peut la remplacer (db = null).
+* **Elle n’empêche pas new Database()** : on peut toujours créer d’autres instances.
 
 ---
 
-## 2. The problem (two problems at once)
+## 3. La solution (étapes dans l'ordre)
 
-1. **Only one instance.** Some things should exist once, like a database connection or a file handle shared by the whole program. But a normal constructor *always* returns a brand-new object, so `new` alone can't give you this behavior.
-2. **Reachable from anywhere.** Every part of the program needs to get that one object. A global variable would work, but any code could overwrite it and break the app. We want global-style access *with protection*.
+1. **Ajouter un emplacement de stockage** : un attribut statique privé qui démarre vide (`null`) et qui contiendra l'unique instance.
+2. **Ajouter une méthode de création statique et publique**, généralement appelée `getInstance()`. Elle appartient à la classe (pas à un objet) et c'est la seule porte d'accès à l'instance.
+3. **Initialisation paresseuse (lazy initialization) dans cette méthode** : si l'emplacement est vide, on crée l'objet et on le sauvegarde. Dans tous les cas, on renvoie ce qui se trouve dans l'emplacement.
+4. **Rendre le constructeur privé**, pour que seul le code à l'intérieur de la classe puisse écrire `new`. Le code extérieur est bloqué.
+5. **Mettre à jour le code client** : remplacer chaque `new Database()` par `Database.getInstance()`.
 
----
+Deux actions fonctionnent ensemble :
+- **Fermer la porte latérale** (constructeur privé).
+- **Ouvrir une seule porte officielle** (`getInstance()`).
 
-## 3. The solution (steps in order)
-
-1. **Add a storage slot**: a private static field that starts empty (`null`) and will hold the one instance.
-2. **Add a public static creation method**, usually called `getInstance()`. It belongs to the class (not to an object), and it's the only door to the instance.
-3. **Lazy initialization inside it**: if the slot is empty, create the object and save it. Always return what's in the slot.
-4. **Make the constructor private**, so only code inside the class can write `new`. Outside code is locked out.
-5. **Update the client code**: replace every `new Database()` with `Database.getInstance()`.
-
-Two moves work together:
-- **Close the side door** (private constructor).
-- **Open one official door** (`getInstance()`).
-
-If either is missing, the pattern leaks: without the private constructor anyone can create a second instance, and without `getInstance()` nobody can get the instance.
+Si l'une des deux manque, le patron fuit : sans constructeur privé, n'importe qui peut créer une deuxième instance, et sans `getInstance()`, personne ne peut obtenir l'instance.
 
 ---
 
 ## 4. Structure
 
-The pattern has one participant: the **Singleton class**.
+Le patron comporte un seul participant : la **classe Singleton**.
 
-- It declares a static method, `getInstance()`, that returns the same instance of its own class every time.
-- Its constructor is hidden from client code. Calling `getInstance()` is the only way to get the Singleton object.
+- Elle déclare une méthode statique, `getInstance()`, qui renvoie à chaque fois la même instance de sa propre classe.
+- Son constructeur est caché du code client. Appeler `getInstance()` est le seul moyen d'obtenir l'objet Singleton.
 
-A rough sketch of the class (my own, based on the page's description, not the page's diagram):
+Un schéma approximatif de la classe (fait par moi, d'après la description de la page, et non le diagramme de la page) :
 
 ```
 +----------------------------------+
 | Singleton                        |
 +----------------------------------+
-| - instance: Singleton            |   <- the storage slot (static)
+| - instance: Singleton            |   <- l'emplacement de stockage (statique)
 +----------------------------------+
-| - Singleton()                    |   <- private constructor
-| + getInstance(): Singleton       |   <- static, the only door
+| - Singleton()                    |   <- constructeur privé
+| + getInstance(): Singleton       |   <- statique, la seule porte d'accès
 +----------------------------------+
             ^
-            |  client code calls Singleton.getInstance()
+            |  le code client appelle Singleton.getInstance()
          Client
 ```
 
 ---
 
-## 5. Applicability (when to use it)
+## 5. Applicabilité (quand l'utiliser)
 
-- When a class in your program should have **just one instance available to all clients**, for example a single database object shared by different parts of the program. The pattern disables every way of creating objects of the class except the special creation method, which either creates the object or returns the one that already exists.
-- When you need **stricter control over global variables**. Unlike a plain global variable, Singleton guarantees there is exactly one instance, and nothing except the Singleton class itself can replace the cached instance.
+- Quand une classe de votre programme doit avoir **une seule instance disponible pour tous les clients**, par exemple un unique objet de base de données partagé par différentes parties du programme. Le patron désactive tous les moyens de créer des objets de la classe, sauf la méthode de création spéciale, qui soit crée l'objet, soit renvoie celui qui existe déjà.
+- Quand vous avez besoin d'un **contrôle plus strict des variables globales**. Contrairement à une simple variable globale, le Singleton garantit qu'il y a exactement une instance, et rien d'autre que la classe Singleton elle-même ne peut remplacer l'instance mise en cache.
 
-**Good to know:** you can adjust this limit later and allow any number of instances. The only code that has to change is the body of `getInstance()`.
+**Bon à savoir :** vous pouvez changer cette limite plus tard et autoriser n'importe quel nombre d'instances. Le seul code à modifier est le corps de `getInstance()`.
 
 ---
 
-## 6. Full code (Java)
+## 6. Code complet (Java)
 
 ```java
 public class Database {
 
-    // STEP 1: the storage slot.
-    // "static"  = belongs to the class itself, not to any object.
-    // "private" = outside code can't read or overwrite it.
-    // Starts as null (empty) because nothing has been created yet.
+    // ÉTAPE 1 : l'emplacement de stockage.
+    // "static"  = appartient à la classe elle-même, pas à un objet.
+    // "private" = le code extérieur ne peut ni le lire ni l'écraser.
+    // Il démarre à null (vide) car rien n'a encore été créé.
     private static Database instance = null;
 
-    // STEP 4: the private constructor.
-    // Only code INSIDE this class can write `new Database()`.
+    // ÉTAPE 4 : le constructeur privé.
+    // Seul le code À L'INTÉRIEUR de cette classe peut écrire `new Database()`.
     private Database() {
-        // Setup code, e.g. actually connecting to the database server.
-        System.out.println("Connecting to the database...");
+        // Code d'initialisation, par ex. se connecter réellement au serveur de base de données.
+        System.out.println("Connexion à la base de données...");
     }
 
-    // STEPS 2 + 3: the single public door, with lazy initialization.
+    // ÉTAPES 2 + 3 : l'unique porte publique, avec initialisation paresseuse.
     public static Database getInstance() {
-        // First call: slot is empty, so create the object and save it.
+        // Premier appel : l'emplacement est vide, donc on crée l'objet et on le sauvegarde.
         if (instance == null) {
-            instance = new Database();   // allowed: we're inside the class
+            instance = new Database();   // autorisé : on est à l'intérieur de la classe
         }
-        // Every call (first or later) returns what's in the slot.
+        // Chaque appel (premier ou suivant) renvoie ce qui est dans l'emplacement.
         return instance;
     }
 
-    // The "business logic": what the object actually does.
+    // La "logique métier" : ce que l'objet fait réellement.
     public void query(String sql) {
-        System.out.println("Running: " + sql);
+        System.out.println("Exécution : " + sql);
     }
 }
 
-// STEP 5: client code always goes through getInstance().
+// ÉTAPE 5 : le code client passe toujours par getInstance().
 class Application {
     public static void main(String[] args) {
-        Database a = Database.getInstance();  // prints "Connecting..." once
-        Database b = Database.getInstance();  // no new connection
+        Database a = Database.getInstance();  // affiche "Connexion..." une seule fois
+        Database b = Database.getInstance();  // pas de nouvelle connexion
 
-        // == on objects checks "same object?"
-        System.out.println(a == b);           // true: one instance only
+        // En Java, == sur des objets vérifie "est-ce le même objet ?"
+        System.out.println(a == b);           // true : une seule instance
 
         a.query("SELECT * FROM users");
 
-        // Database c = new Database();       // compile error: constructor is private
+        // Database c = new Database();       // erreur de compilation : le constructeur est privé
     }
 }
 ```
 
 ---
 
-## 7. Key points that tripped me up
+## 7. Points qui m'ont posé problème
 
-- **No copies.** `getInstance()` hands everyone a *reference to the same object*. A change made through one reference is visible through all of them.
-- **"Anyone" means any part of the code**, not human users. Nothing is "checked out", so all callers can use the object at the same time. Whether that is safe depends on how the class is written.
-- **`getInstance()` is not a normal getter.** A getter reads a property of an object that already exists. `getInstance()` is how you get the object in the first place, so it must be **static** (called on the class).
-- **The singleton can be mutable.** The pattern guarantees *one* object, not that the object can't change. Protecting it from changes is a separate design choice.
-- **`==` / `===` on objects** asks "same object?", not "same contents?". `Database.getInstance() == Database.getInstance()` is `true`, while two `new` calls give `false`.
-- **Lazy initialization**: the object is only created the first time someone asks for it.
-
----
-
-## 8. Pros and cons
-
-**Pros**
-- You are sure the class has a single instance.
-- You get one global access point to it.
-- The object is created only when first requested.
-
-**Cons**
-- Solves two problems at once (breaks the Single Responsibility Principle).
-- Can **mask bad design**, for example when parts of the program know too much about each other.
-- Needs special care with **multiple threads**, so two threads don't each create an instance.
-- **Hard to unit test**, because the private constructor makes it difficult to swap in a fake version.
+- **Pas de copies.** `getInstance()` donne à tout le monde une *référence vers le même objet*. Une modification faite via une référence est visible via toutes les autres.
+- **« N'importe qui » signifie n'importe quelle partie du code**, pas des utilisateurs humains. Rien n'est « emprunté » : tous les appelants peuvent utiliser l'objet en même temps. Savoir si c'est sûr dépend de la façon dont la classe est écrite.
+- **`getInstance()` n'est pas un getter normal.** Un getter lit une propriété d'un objet qui existe déjà. `getInstance()` sert à obtenir l'objet en premier lieu, donc elle doit être **statique** (appelée sur la classe).
+- **Le singleton peut être modifiable (mutable).** Le patron garantit *un seul* objet, pas que cet objet ne peut pas changer. Le protéger contre les modifications est un choix de conception distinct.
+- **`==` / `===` sur des objets** demande « est-ce le même objet ? », pas « le contenu est-il identique ? ». `Database.getInstance() == Database.getInstance()` vaut `true`, alors que deux appels à `new` donnent `false`.
+- **Initialisation paresseuse (lazy initialization)** : l'objet n'est créé que la première fois que quelqu'un le demande.
 
 ---
 
-## 9. Related patterns
+## 8. Avantages et inconvénients
 
-- A **Facade** can often be turned into a Singleton, since one facade object is usually enough.
-- **Abstract Factory, Builder and Prototype** can all be implemented as Singletons.
+**Avantages**
+- On est sûr que la classe n'a qu'une seule instance.
+- On obtient un point d'accès global unique.
+- L'objet n'est créé que lorsqu'on le demande pour la première fois.
+
+**Inconvénients**
+- Résout deux problèmes à la fois (viole le principe de responsabilité unique, Single Responsibility Principle).
+- Peut **masquer une mauvaise conception**, par exemple quand des parties du programme en savent trop les unes sur les autres.
+- Demande une attention particulière avec **plusieurs threads**, pour que deux threads ne créent pas chacun une instance.
+- **Difficile à tester unitairement**, car le constructeur privé rend compliqué le remplacement par une fausse version (mock).
+
+---
+
+## 9. Patrons liés
+
+- Une **Façade (Facade)** peut souvent être transformée en Singleton, puisqu'un seul objet façade suffit généralement.
+- **Abstract Factory, Builder et Prototype** peuvent tous être implémentés comme des Singletons.
