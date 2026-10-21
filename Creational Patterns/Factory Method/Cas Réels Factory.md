@@ -176,3 +176,22 @@ public class MainReport {
     }
 }
 ```
+---
+
+# Cas 3 : Passerelles de Paiement en Ligne (Payment Gateways)
+
+## 1. Situation / Contexte
+
+Une plateforme e-commerce internationale doit accepter différents moyens de paiement selon le pays de l'acheteur (Stripe, PayPal, Apple Pay, Klarna ou virement bancaire local).
+
+## 2. Analogie de la vie quotidienne
+
+Un bureau de change à l'aéroport. Vous donnez votre carte ou vos billets, et le guichetier se charge de faire l'interface avec la banque locale ou la devise du pays de destination, sans que vous n'ayez à négocier directement avec les banques étrangères.
+
+## 3. Le Problème (sans Factory Method)
+
+Le processus de validation de panier (checkout) contient de nombreuses conditions pour initialiser les SDK de chaque processeur de paiement. L'ajout d'une méthode de paiement spécifique à un nouveau pays nécessite d'altérer le tunnel de commande principal, risquant d'introduire des bugs sur les paiements existants.
+
+## 4. La Solution (avec Factory Method)
+
+Le tunnel d'achat interagit uniquement avec un processeur de paiement abstrait. Une fabrique dédiée instancie le connecteur de paiement exact en fonction de la devise et du pays du client. Le code de commande reste identique peu importe le mode de règlement.
