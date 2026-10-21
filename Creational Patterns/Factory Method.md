@@ -1,31 +1,27 @@
 # Factory Method
 
-Source: [refactoring.guru/design-patterns/factory-method](https://refactoring.guru/design-patterns/factory-method). Simplified and paraphrased, with Java examples.
+## 1. Intention
+
+Définir une **méthode de création d'objets** dans une classe parente, et laisser les **sous-classes décider quelle classe instancier**. Le code qui *utilise* l'objet ne décide plus de sa classe.
+
+**Vocabulaire**
+- **Produit** : l'objet créé (`Transport`, `Truck`, `Ship`...).
+- **Créateur** (*creator*) : la classe qui contient la méthode de fabrique (`Logistics` et ses enfants).
+- **Méthode de fabrique** (*factory method*) : la méthode dont le seul rôle est de créer et de renvoyer un produit.
+- **Couplage** : quand une partie du programme dépend directement d'une classe précise, si bien que modifier cette classe oblige à modifier de nombreux endroits.
 
 ---
 
-## 1. Intent
+## 2. Le problème
 
-Define a **method for creating objects** in a parent class, and let **subclasses decide which class to create**. The code that *uses* the object no longer decides which class it is.
-
-**Vocabulary**
-- **Product**: the thing being created (`Transport`, `Truck`, `Ship`...).
-- **Creator**: the class that holds the factory method (`Logistics` and its children).
-- **Factory method**: the method whose only job is to create and return a product.
-- **Coupling**: when a part of the program depends directly on one specific class, so changing that class forces changes in many places.
-
----
-
-## 2. The problem
-
-**Scenario:** a logistics app. Version 1 only delivers by **truck**, so the code is built around `Truck`. Later, sea companies want **ships** too, then air companies want **planes**.
+**Scénario :** une application de logistique. La version 1 ne livre que par **camion**, donc le code est construit autour de `Truck`. Plus tard, des compagnies maritimes veulent des **bateaux**, puis des compagnies aériennes veulent des **avions**.
 
 ```java
-Truck t = new Truck();   // hardcoded: "I only know about trucks"
+Truck t = new Truck();   // codé en dur : "je ne connais que les camions"
 t.deliver();
 ```
 
-Adding `Ship` means editing every place that names `Truck`, and each place needs an `if/else` to pick the transport:
+Ajouter `Ship` oblige à modifier chaque endroit qui nomme `Truck`, et chacun de ces endroits a besoin d'un `if/else` pour choisir le transport :
 
 ```java
 if (type.equals("road")) {
@@ -37,84 +33,84 @@ if (type.equals("road")) {
 }
 ```
 
-Every new transport type means doing this again across the whole app.
+Chaque nouveau type de transport oblige à refaire ces modifications dans toute l'application.
 
-**Core issue:** two jobs are tangled together.
-- **Using** a transport (`deliver()`).
-- **Choosing and creating** which class to use (`new Truck()`).
+**Problème central :** deux responsabilités sont mélangées.
+- **Utiliser** un transport (`deliver()`).
+- **Choisir et créer** la classe à utiliser (`new Truck()`).
 
 ---
 
-## 3. The solution
+## 3. La solution
 
-1. Give all products a **common interface** (`Transport`). Code that uses transports only talks to this type.
-2. Move the `new` into a **factory method** of a creator class.
-3. Make the creator **abstract**, and let each **subclass override** the factory method to return its own product.
-4. The shared logic calls the factory method but never names a concrete class.
+1. Donner à tous les produits une **interface commune** (`Transport`). Le code qui utilise les transports ne parle qu'à ce type.
+2. Déplacer le `new` dans une **méthode de fabrique** d'une classe créatrice.
+3. Rendre le créateur **abstrait**, et laisser chaque **sous-classe redéfinir** (*override*) la méthode de fabrique pour renvoyer son propre produit.
+4. La logique partagée appelle la méthode de fabrique mais ne nomme jamais de classe concrète.
 
-**Liskov Substitution Principle (the idea behind step 1):** code written for the parent type must still work correctly when given a child. Truck and Ship don't behave identically (land vs. sea), but both keep the promise "`deliver()` gets the cargo to its destination".
+**Principe de substitution de Liskov (l'idée derrière l'étape 1) :** le code écrit pour le type parent doit continuer à fonctionner correctement quand on lui donne un enfant. `Truck` et `Ship` ne se comportent pas de la même façon (terre contre mer), mais tous deux respectent la promesse « `deliver()` amène la marchandise à destination ».
 
-### Two families
+### Deux familles
 
 ```
-Products (what gets created)       Creators (who decides what to create)
-        Transport  <interface>             Logistics  <abstract class>
+Produits (ce qui est créé)         Créateurs (qui décide quoi créer)
+        Transport  <interface>             Logistics  <classe abstraite>
          /    |    \                          /      |       \
      Truck  Ship  Plane          RoadLogistics SeaLogistics AirLogistics
 ```
 
-The one who decides is a child of the **creator** (`Logistics`), not of the product.
+Celui qui décide est un enfant du **créateur** (`Logistics`), et non du produit.
 
 ---
 
 ## 4. Structure
 
-| Participant | In our example | Role |
+| Participant | Dans notre exemple | Rôle |
 |---|---|---|
-| **Product** (interface) | `Transport` | Common interface for everything the factory method can create |
-| **Concrete Products** | `Truck`, `Ship`, `Plane` | Different implementations of the interface |
-| **Creator** (abstract class) | `Logistics` | Declares the factory method, holds the shared logic that uses products |
-| **Concrete Creators** | `RoadLogistics`, `SeaLogistics`, `AirLogistics` | Override the factory method to return a specific product |
+| **Produit** (interface) | `Transport` | Interface commune à tout ce que la méthode de fabrique peut créer |
+| **Produits concrets** | `Truck`, `Ship`, `Plane` | Différentes implémentations de l'interface |
+| **Créateur** (classe abstraite) | `Logistics` | Déclare la méthode de fabrique, contient la logique partagée qui utilise les produits |
+| **Créateurs concrets** | `RoadLogistics`, `SeaLogistics`, `AirLogistics` | Redéfinissent la méthode de fabrique pour renvoyer un produit précis |
 
-Note: despite the name, the creator's main job is **not** creating products. It holds core logic that depends on products, and the factory method lets subclasses change which product that logic uses.
+Remarque : malgré son nom, le rôle principal du créateur n'est **pas** de créer des produits. Il contient la logique métier qui dépend des produits, et la méthode de fabrique permet aux sous-classes de changer le produit utilisé par cette logique.
 
 ---
 
-## 5. Full code (Java, in order)
+## 5. Code complet (Java, dans l'ordre)
 
 ```java
-// STEP 1: the product interface. The rest of the program only talks to this.
+// ÉTAPE 1 : l'interface produit. Le reste du programme ne parle qu'à elle.
 interface Transport {
     void deliver();
 }
 
-// STEP 2: the concrete products. Each one implements the interface.
+// ÉTAPE 2 : les produits concrets. Chacun implémente l'interface.
 class Truck implements Transport {
-    public void deliver() { System.out.println("Delivering by land, in a box"); }
+    public void deliver() { System.out.println("Livraison par la route, dans une caisse"); }
 }
 
 class Ship implements Transport {
-    public void deliver() { System.out.println("Delivering by sea, in a container"); }
+    public void deliver() { System.out.println("Livraison par la mer, dans un conteneur"); }
 }
 
 class Plane implements Transport {
-    public void deliver() { System.out.println("Delivering by air, in a crate"); }
+    public void deliver() { System.out.println("Livraison par les airs, dans un colis"); }
 }
 
-// STEP 3: the creator. Factory method (no body) + shared logic.
+// ÉTAPE 3 : le créateur. Méthode de fabrique (sans corps) + logique partagée.
 abstract class Logistics {
 
-    // The factory method. Return type is the INTERFACE.
+    // La méthode de fabrique. Son type de retour est l'INTERFACE.
     abstract Transport createTransport();
 
-    // Shared logic: uses a transport, never names a concrete class.
+    // Logique partagée : utilise un transport, ne nomme jamais de classe concrète.
     void planDelivery() {
-        Transport t = createTransport();  // asks the child which transport
+        Transport t = createTransport();  // demande à l'enfant quel transport
         t.deliver();
     }
 }
 
-// STEP 4: the concrete creators. Each decides only WHICH product.
+// ÉTAPE 4 : les créateurs concrets. Chacun décide seulement QUEL produit.
 class RoadLogistics extends Logistics {
     @Override
     Transport createTransport() { return new Truck(); }
@@ -130,10 +126,10 @@ class AirLogistics extends Logistics {
     Transport createTransport() { return new Plane(); }
 }
 
-// STEP 5: the client. The road/sea/air decision happens once, here.
+// ÉTAPE 5 : le client. La décision route / mer / air est prise une seule fois, ici.
 public class Main {
     public static void main(String[] args) {
-        String config = "sea";   // pretend this comes from a settings file
+        String config = "sea";   // imaginons que ça vienne d'un fichier de configuration
 
         Logistics logistics;
         if (config.equals("road")) {
@@ -143,45 +139,45 @@ public class Main {
         } else if (config.equals("plane")) {
             logistics = new AirLogistics();
         } else {
-            throw new IllegalArgumentException("Unknown transport: " + config);
+            throw new IllegalArgumentException("Transport inconnu : " + config);
         }
 
-        logistics.planDelivery();   // identical call for every transport
+        logistics.planDelivery();   // appel identique pour tous les transports
     }
 }
 ```
 
-`@Override` is optional but good practice: a misspelled method name becomes a compile error instead of a silent new method.
+`@Override` est facultatif mais recommandé : si on se trompe dans le nom de la méthode, on obtient une erreur de compilation au lieu de créer silencieusement une nouvelle méthode.
 
-### Tracing the flow (`config = "sea"`)
+### Suivre l'exécution (`config = "sea"`)
 
-1. `logistics.planDelivery()` runs. `SeaLogistics` doesn't define it, so the version inherited from `Logistics` is used.
-2. Inside it, `createTransport()` runs. The object is a `SeaLogistics`, so **its** version runs: `return new Ship()`.
-3. `t` holds a `Ship`, but the code only sees a `Transport`.
-4. `t.deliver()` prints **"Delivering by sea, in a container"**.
+1. `logistics.planDelivery()` s'exécute. `SeaLogistics` ne la définit pas, donc Java utilise la version héritée de `Logistics`.
+2. À l'intérieur, `createTransport()` s'exécute. L'objet est un `SeaLogistics`, donc **sa** version s'exécute : `return new Ship()`.
+3. `t` contient un `Ship`, mais le code ne voit qu'un `Transport`.
+4. `t.deliver()` affiche **« Livraison par la mer, dans un conteneur »**.
 
-The shared code calls a method defined in the parent, but the **child's version is the one that runs**.
+Le code partagé appelle une méthode définie dans le parent, mais c'est **la version de l'enfant qui s'exécute**.
 
 ---
 
-## 6. Applicability (when to use it)
+## 6. Applicabilité (quand l'utiliser)
 
-1. **You don't know ahead of time which exact types your code will work with.** In version 1 nobody knew ships and planes were coming. New types arrive as new subclasses instead of edits to working code.
-2. **You want users of your library or framework to plug in their own classes.** The library gives the factory method a default body, and users extend the class and override it.
-3. **You want to reuse existing objects** instead of rebuilding them each time (expensive objects like connections or big files). The factory method can cache what it built.
+1. **On ne sait pas à l'avance quels types exacts le code devra manipuler.** Dans la version 1, personne ne savait que les bateaux et les avions allaient arriver. Les nouveaux types s'ajoutent sous forme de nouvelles sous-classes, sans modifier du code qui fonctionne déjà.
+2. **On veut que les utilisateurs d'une bibliothèque ou d'un framework puissent brancher leurs propres classes.** La bibliothèque donne un corps par défaut à la méthode de fabrique, et les utilisateurs étendent la classe et la redéfinissent.
+3. **On veut réutiliser des objets existants** au lieu de les reconstruire à chaque fois (objets coûteux comme une connexion ou un gros fichier). La méthode de fabrique peut mettre en cache ce qu'elle a construit.
 
-### Example for situation 2: a library's `Dialog`
+### Exemple pour la situation 2 : le `Dialog` d'une bibliothèque
 
 ```java
 interface Button { void draw(); }
 
 class PlainButton implements Button {
-    public void draw() { System.out.println("Drawing a plain button"); }
+    public void draw() { System.out.println("Dessin d'un bouton simple"); }
 }
 
-// Library code you can't edit
+// Code de la bibliothèque, qu'on ne peut pas modifier
 class Dialog {
-    Button createButton() { return new PlainButton(); }   // default body
+    Button createButton() { return new PlainButton(); }   // corps par défaut
 
     void render() {
         Button b = createButton();
@@ -189,9 +185,9 @@ class Dialog {
     }
 }
 
-// Your code: extend the library class and override only the factory method
+// Votre code : étendre la classe de la bibliothèque et redéfinir seulement la méthode de fabrique
 class FancyButton implements Button {
-    public void draw() { System.out.println("Drawing a fancy button"); }
+    public void draw() { System.out.println("Dessin d'un bouton stylé"); }
 }
 
 class FancyDialog extends Dialog {
@@ -199,82 +195,82 @@ class FancyDialog extends Dialog {
     Button createButton() { return new FancyButton(); }
 }
 
-// new Dialog().render();       -> "Drawing a plain button"
-// new FancyDialog().render();  -> "Drawing a fancy button"
+// new Dialog().render();       -> "Dessin d'un bouton simple"
+// new FancyDialog().render();  -> "Dessin d'un bouton stylé"
 ```
 
-### Example for situation 3: reusing objects
+### Exemple pour la situation 3 : réutiliser des objets
 
 ```java
 Button createButton() {
     if (cachedButton == null) {
-        cachedButton = new FancyButton();   // build only the first time
+        cachedButton = new FancyButton();   // construit seulement la première fois
     }
-    return cachedButton;                    // every later call reuses it
+    return cachedButton;                    // tous les appels suivants le réutilisent
 }
 ```
 
-This is the same slot trick as Singleton's `getInstance()`, but it is **not** Singleton: nothing stops other code from calling `new FancyButton()` directly.
+C'est la même astuce de l'emplacement que dans le `getInstance()` du Singleton, mais ce n'est **pas** un Singleton : rien n'empêche un autre code d'appeler directement `new FancyButton()`.
 
 ---
 
-## 7. How to implement (small refactoring steps)
+## 7. Comment l'implémenter (petites étapes de refactoring)
 
-The app keeps working after each step.
+L'application continue de fonctionner après chaque étape.
 
-1. **Give all products one interface** (`Truck implements Transport`, and so on).
-2. **Add a factory method to the creator**, still returning a truck. It wraps the old `new`:
+1. **Donner une interface unique à tous les produits** (`Truck implements Transport`, etc.).
+2. **Ajouter une méthode de fabrique au créateur**, qui renvoie toujours un camion. Elle enveloppe l'ancien `new` :
    ```java
    class Logistics {
        Transport createTransport() { return new Truck(); }
    }
    ```
-3. **Replace the creation calls** with the factory method, and type the variable with the **interface**:
+3. **Remplacer les appels de création** par la méthode de fabrique, et typer la variable avec l'**interface** :
    ```java
-   Transport t = createTransport();   // was: Truck t = new Truck();
+   Transport t = createTransport();   // avant : Truck t = new Truck();
    ```
-4. **Add one creator subclass per product type** (`RoadLogistics`, `SeaLogistics`). Each overrides the factory method and takes the matching `new`.
-5. *(Optional)* If there are too many product types for a subclass each, keep a temporary parameter in the base method (like `"road"` or `"sea"`) and let subclasses reuse it.
-6. **Clean up the base method.** If every subclass supplies its own version, make it **abstract**. If it has a useful default (like `Dialog`), keep the body.
+4. **Ajouter une sous-classe créatrice par type de produit** (`RoadLogistics`, `SeaLogistics`). Chacune redéfinit la méthode de fabrique et récupère le `new` correspondant.
+5. *(Facultatif)* S'il y a trop de types de produits pour justifier une sous-classe chacun, on peut garder temporairement un paramètre dans la méthode de base (comme `"road"` ou `"sea"`) et laisser les sous-classes le réutiliser.
+6. **Nettoyer la méthode de base.** Si chaque sous-classe fournit sa propre version, la rendre **abstraite**. Si elle a un comportement par défaut utile (comme `Dialog`), garder le corps.
 
 ---
 
-## 8. Pros and cons
+## 8. Avantages et inconvénients
 
-**Pros**
-- **Loose coupling:** the creator and the concrete products don't depend on each other. `planDelivery()` never mentions `Truck`.
-- **Single Responsibility Principle:** creation code lives in one place instead of being scattered.
-- **Open/Closed Principle:** add new product types without editing code that already works.
+**Avantages**
+- **Couplage faible :** le créateur et les produits concrets ne dépendent pas les uns des autres. `planDelivery()` ne mentionne jamais `Truck`.
+- **Principe de responsabilité unique (SRP) :** le code de création est regroupé en un seul endroit au lieu d'être dispersé.
+- **Principe ouvert/fermé (OCP) :** on ajoute de nouveaux types de produits sans modifier du code qui fonctionne déjà.
 
-**Cons**
-- **More classes.** Each new transport costs two: the product (`Plane`) and its creator (`AirLogistics`). The code can get more complicated, and the pattern works best when added to a creator hierarchy that already exists.
+**Inconvénients**
+- **Plus de classes.** Chaque nouveau transport en coûte deux : le produit (`Plane`) et son créateur (`AirLogistics`). Le code peut devenir plus compliqué, et le patron fonctionne mieux quand on l'ajoute à une hiérarchie de créateurs déjà existante.
 
-**Don't use it when there's no variation to manage.** A 50-line script that only ever delivers by truck pays the cost and gets none of the benefits. Introduce the pattern when the problem shows up (criticism #3 from the intro: don't use a hammer for every nail).
-
----
-
-## 9. Relations with other patterns
-
-- Many designs **start with Factory Method** (simpler, customizable through subclasses) and evolve toward **Abstract Factory, Prototype or Builder** (more flexible, more complex).
-- **Abstract Factory** classes are often built from a set of factory methods.
-- Factory Method can be one step inside a **Template Method**. Our `planDelivery()` is exactly that: fixed logic with one step (`createTransport()`) left for the children.
-- Factory Method is based on **inheritance** (subclasses decide). **Prototype** is not, and works by cloning objects.
+**Ne pas l'utiliser quand il n'y a aucune variation à gérer.** Un script de 50 lignes qui ne livre jamais que par camion paie le coût sans obtenir les avantages. On introduit le patron quand le problème apparaît (critique n°3 de l'introduction : ne pas sortir le marteau pour chaque clou).
 
 ---
 
-## 10. Common mix-ups
+## 9. Relations avec les autres patrons
 
-- **All creators override the same method.** `RoadLogistics`, `SeaLogistics` and `AirLogistics` don't get differently named methods; they all override `createTransport()`.
-- **Interface vs. parent class:** `Truck` and `Ship` aren't strict children of `Transport`, they *implement* it. The logistics classes *extend* `Logistics`. The pattern works the same way.
-- **Factory Method is not Adapter.** Adapting one thing so it fits another is a different pattern (structural group). Factory Method moves the "which class do I create?" decision into subclasses.
-- **Not Singleton.** Singleton forbids other instances; a factory method that caches is just a convenience.
+- Beaucoup de conceptions **commencent par Factory Method** (plus simple, personnalisable par sous-classes) puis évoluent vers **Abstract Factory, Prototype ou Builder** (plus flexibles, mais plus complexes).
+- Les classes d'**Abstract Factory** sont souvent construites à partir d'un ensemble de méthodes de fabrique.
+- Factory Method peut être une étape à l'intérieur d'un **Template Method**. Notre `planDelivery()` en est exactement un : une logique fixe avec une étape (`createTransport()`) laissée aux enfants.
+- Factory Method repose sur l'**héritage** (les sous-classes décident). **Prototype** n'en dépend pas, et fonctionne en clonant des objets.
 
 ---
 
-## 11. Summary
+## 10. Confusions fréquentes
 
-- **Intent:** let subclasses decide which class to create, through an overridable factory method.
-- **Problem:** the code that uses an object also decides which class to create, so every new type spreads changes everywhere.
-- **Solution:** a common product interface, plus a creator whose subclasses override the factory method.
-- **Use it when:** future types are unknown, a library should be pluggable, or objects should be reused.
-- **Trade-off:** more classes in exchange for loose coupling, Single Responsibility and Open/Closed.
+- **Tous les créateurs redéfinissent la même méthode.** `RoadLogistics`, `SeaLogistics` et `AirLogistics` n'ont pas des méthodes de noms différents ; elles redéfinissent toutes `createTransport()`.
+- **Interface contre classe parente :** `Truck` et `Ship` ne sont pas des enfants au sens strict de `Transport`, ils l'*implémentent*. Les classes de logistique, elles, *étendent* `Logistics`. Le patron fonctionne de la même façon dans les deux cas.
+- **Factory Method n'est pas Adapter.** Adapter une chose pour qu'elle s'adapte à une autre est un autre patron (groupe structurel). Factory Method déplace la décision « quelle classe créer ? » vers les sous-classes.
+- **Ce n'est pas un Singleton.** Le Singleton interdit les autres instances ; une méthode de fabrique qui met en cache n'est qu'une facilité.
+
+---
+
+## 11. Résumé
+
+- **Intention :** laisser les sous-classes décider quelle classe instancier, grâce à une méthode de fabrique redéfinissable.
+- **Problème :** le code qui utilise un objet décide aussi de sa classe, donc chaque nouveau type propage des modifications partout.
+- **Solution :** une interface produit commune, plus un créateur dont les sous-classes redéfinissent la méthode de fabrique.
+- **À utiliser quand :** les types futurs sont inconnus, une bibliothèque doit pouvoir être étendue, ou des objets doivent être réutilisés.
+- **Compromis :** plus de classes en échange d'un couplage faible, de la responsabilité unique et du principe ouvert/fermé.
