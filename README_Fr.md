@@ -1,4 +1,4 @@
-# Design Patterns pour la 3ème année de génie logiciel à l'INSAT
+# Design Patterns - GL3 (INSAT)
 
 # Notes d'introduction
 
