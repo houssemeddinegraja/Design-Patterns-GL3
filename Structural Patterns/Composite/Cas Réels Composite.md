@@ -24,28 +24,23 @@ interface FileSystemItem {
     int getSize();
     void print(String indent);
 }
-
 // 2. Feuille (Leaf) : Fichier simple
 class File implements FileSystemItem {
     private String name;
     private int size; // en Ko
-
     public File(String name, int size) {
         this.name = name;
         this.size = size;
     }
-
     @Override
     public int getSize() {
         return this.size;
     }
-
     @Override
     public void print(String indent) {
         System.out.println(indent + "- Fichier : " + name + " (" + size + " Ko)");
     }
 }
-
 // 3. Composite : Dossier pouvant contenir des fichiers et d'autres dossiers
 class Folder implements FileSystemItem {
     private String name;
@@ -54,15 +49,12 @@ class Folder implements FileSystemItem {
     public Folder(String name) {
         this.name = name;
     }
-
     public void add(FileSystemItem item) {
         children.add(item);
     }
-
     public void remove(FileSystemItem item) {
         children.remove(item);
     }
-
     @Override
     public int getSize() {
         int totalSize = 0;
@@ -72,7 +64,6 @@ class Folder implements FileSystemItem {
         }
         return totalSize;
     }
-
     @Override
     public void print(String indent) {
         System.out.println(indent + "+ Dossier : " + name);
@@ -81,7 +72,6 @@ class Folder implements FileSystemItem {
         }
     }
 }
-
 // 4. Code Client
 public class MainFileSystem {
     public static void main(String[] args) {
@@ -89,17 +79,14 @@ public class MainFileSystem {
         FileSystemItem doc1 = new File("CV.pdf", 500);
         FileSystemItem doc2 = new File("LettreMotivation.pdf", 300);
         FileSystemItem photo1 = new File("Vacances.png", 2048);
-
         // Sous-dossier "Documents"
         Folder docsFolder = new Folder("Mes Documents");
         docsFolder.add(doc1);
         docsFolder.add(doc2);
-
         // Dossier racine "Home"
         Folder homeFolder = new Folder("Home");
         homeFolder.add(docsFolder);
         homeFolder.add(photo1);
-
         // Le client traite les éléments de manière transparente
         homeFolder.print("");
         System.out.println("Taille totale du dossier racine : " + homeFolder.getSize() + " Ko");
@@ -130,23 +117,19 @@ import java.util.List;
 interface OrderItem {
     double getPrice();
 }
-
 // 2. Feuille (Leaf) : Produit individuel
 class Product implements OrderItem {
     private String name;
     private double price;
-
     public Product(String name, double price) {
         this.name = name;
         this.price = price;
     }
-
     @Override
     public double getPrice() {
         return this.price;
     }
 }
-
 // 3. Composite : Coffret / Boîte contenant d'autres éléments
 class GiftBox implements OrderItem {
     private String boxName;
@@ -157,11 +140,9 @@ class GiftBox implements OrderItem {
         this.boxName = boxName;
         this.packagingFee = packagingFee;
     }
-
     public void addItem(OrderItem item) {
         items.add(item);
     }
-
     @Override
     public double getPrice() {
         double total = packagingFee;
@@ -172,7 +153,6 @@ class GiftBox implements OrderItem {
         return total;
     }
 }
-
 // 4. Code Client
 public class MainCart {
     public static void main(String[] args) {
