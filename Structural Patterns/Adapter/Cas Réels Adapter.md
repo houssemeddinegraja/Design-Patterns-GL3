@@ -27,7 +27,6 @@ Créer une classe adaptatrice `StripePaymentAdapter` qui implémente votre inter
 interface PaymentProcessor {
     void processPayment(double amountInEuros);
 }
-
 // 2. Classe existante dans votre application
 class StandardBankProcessor implements PaymentProcessor {
     @Override
@@ -35,14 +34,12 @@ class StandardBankProcessor implements PaymentProcessor {
         System.out.println("Paiement standard traité : " + amountInEuros + " €");
     }
 }
-
 // 3. Service Tiers incompatible (Adaptee - SDK Stripe)
 class StripeSDK {
     public void chargeCard(int amountInCents, String currency, String cardToken) {
         System.out.println(" API Stripe appelée : Charge de " + amountInCents + " " + currency + " avec le token " + cardToken);
     }
 }
-
 // 4. L'Adaptateur
 class StripePaymentAdapter implements PaymentProcessor {
     private StripeSDK stripeSDK;
@@ -58,28 +55,23 @@ class StripePaymentAdapter implements PaymentProcessor {
         // Conversion de l'interface de l'application vers l'interface requise par Stripe
         int amountInCents = (int) (amountInEuros * 100);
         String currency = "EUR";
-
         // Appel de la méthode spécifique du SDK tiers
         stripeSDK.chargeCard(amountInCents, currency, defaultToken);
     }
 }
-
 // 5. Client
 public class ECommerceApp {
     public static void main(String[] args) {
         // Utilisation du processeur classique
         PaymentProcessor standardPayment = new StandardBankProcessor();
         standardPayment.processPayment(49.99);
-
         // Intégration transparente de Stripe via l'adaptateur
         StripeSDK stripeSDK = new StripeSDK();
         PaymentProcessor stripeAdapter = new StripePaymentAdapter(stripeSDK, "tok_visa_12345");
-        
         // Le code client appelle exactement la même méthode !
         stripeAdapter.processPayment(49.99);
     }
 }
-
 ```
 
 ## Cas 2 : Normalisation de Données Métriques et Capteurs IoT
@@ -107,7 +99,6 @@ Créer un `AmericanSensorAdapter` qui implémente `TemperatureSensor`. À chaque
 interface TemperatureSensor {
     double getTemperatureInCelsius();
 }
-
 // 2. Capteur européen natif
 class EuropeanServerSensor implements TemperatureSensor {
     @Override
@@ -115,7 +106,6 @@ class EuropeanServerSensor implements TemperatureSensor {
         return 38.5; // Directement en °C
     }
 }
-
 // 3. Service Tiers incompatible (Matériel US)
 class AmericanHardwareMonitor {
     public String getRawFahrenheitXml() {
@@ -123,7 +113,6 @@ class AmericanHardwareMonitor {
         return "<sensor><temp>102.2</temp></sensor>";
     }
 }
-
 // 4. Adaptateur de conversion de données
 class AmericanSensorAdapter implements TemperatureSensor {
     private AmericanHardwareMonitor americanHardware;
@@ -136,10 +125,8 @@ class AmericanSensorAdapter implements TemperatureSensor {
     public double getTemperatureInCelsius() {
         // 1. Récupération des données brutes
         String xmlData = americanHardware.getRawFahrenheitXml();
-
         // 2. Extraction/Parsing de la valeur
         double fahrenheit = parseFahrenheitFromXml(xmlData);
-
         // 3. Conversion mathématique Fahrenheit -> Celsius
         double celsius = (fahrenheit - 32) * 5.0 / 9.0;
 
@@ -152,18 +139,15 @@ class AmericanSensorAdapter implements TemperatureSensor {
         return Double.parseDouble(xml.substring(start, end));
     }
 }
-
 // 5. Tableau de bord (Client)
 public class DashboardApp {
     public static void main(String[] args) {
         TemperatureSensor euroSensor = new EuropeanServerSensor();
         TemperatureSensor usAdapter = new AmericanSensorAdapter(new AmericanHardwareMonitor());
-
         System.out.println("Température serveur Euro : " + euroSensor.getTemperatureInCelsius() + " °C");
         System.out.println("Température serveur US (adaptée) : " + usAdapter.getTemperatureInCelsius() + " °C");
     }
 }
-
 ```
 
 ## Cas 3 : Migration de Système de Stockage de Fichiers (Local Disk vers AWS S3 Cloud)
@@ -176,7 +160,7 @@ Une application d'archivage d'entreprise enregistrait historiquement tous les do
 
 Le SDK AWS S3 n'a pas les mêmes méthodes qu'un système de fichiers classique. Il parle en termes de *Buckets*, de *Keys*, d'objets `PutObjectRequest` et d'appels d'API asynchrones via le réseau. Le code métier de l'application est vaste (gestion des factures, contrats, photos d'utilisateurs) et fait appel à `FileStorage` dans des centaines de services différents. Réécrire tout le code métier pour utiliser le SDK AWS directement prendrait des mois et comporterait de grands risques de régression.
 
-### 3. La Solution (sans code)
+### 3. La Solution
 
 On crée un adaptateur `S3StorageAdapter` qui implémente l'interface historique `FileStorage`.
 
