@@ -36,7 +36,6 @@ interface Device {
     void setVolume(int percent);
     void printStatus();
 }
-
 // 2. Implémentations Concrètes : Téléviseur
 class Tv implements Device {
     private boolean on = false;
@@ -51,7 +50,6 @@ class Tv implements Device {
         System.out.println(" TV : " + (on ? "Allumée" : "Éteinte") + " | Volume: " + volume + "%");
     }
 }
-
 // 2. Implémentations Concrètes : Radio
 class Radio implements Device {
     private boolean on = false;
@@ -66,7 +64,6 @@ class Radio implements Device {
         System.out.println(" Radio : " + (on ? "Allumée" : "Éteinte") + " | Volume: " + volume + "%");
     }
 }
-
 // 3. Abstraction (Contrôle haut niveau)
 class RemoteControl {
     protected Device device; // Le Pont (Bridge) vers l'implémentation
@@ -74,7 +71,6 @@ class RemoteControl {
     public RemoteControl(Device device) {
         this.device = device;
     }
-
     public void togglePower() {
         if (device.isEnabled()) {
             device.disable();
@@ -82,28 +78,23 @@ class RemoteControl {
             device.enable();
         }
     }
-
     public void volumeDown() {
         device.setVolume(device.getVolume() - 10);
     }
-
     public void volumeUp() {
         device.setVolume(device.getVolume() + 10);
     }
 }
-
 // 4. Abstraction Raffinée (Télécommande avancée avec fonctions supplémentaires)
 class AdvancedRemoteControl extends RemoteControl {
     public AdvancedRemoteControl(Device device) {
         super(device);
     }
-
     public void mute() {
         System.out.println(" Activation de la sourdine...");
         device.setVolume(0);
     }
 }
-
 // 5. Code Client
 public class SmartHomeApp {
     public static void main(String[] args) {
@@ -162,54 +153,44 @@ interface GraphicsEngine {
     void drawRectangle(int x, int y, int width, int height);
     void drawCircle(int x, int y, int radius);
 }
-
 // 2. Implémentation Concrète : Rendu Vectoriel SVG
 class SvgRenderer implements GraphicsEngine {
     @Override
     public void drawLine(int x1, int y1, int x2, int y2) {
         System.out.println("<line x1=\"" + x1 + "\" y1=\"" + y1 + "\" x2=\"" + x2 + "\" y2=\"" + y2 + "\" />");
     }
-
     @Override
     public void drawRectangle(int x, int y, int width, int height) {
         System.out.println("<rect x=\"" + x + "\" y=\"" + y + "\" width=\"" + width + "\" height=\"" + height + "\" />");
     }
-
     @Override
     public void drawCircle(int x, int y, int radius) {
         System.out.println("<circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"" + radius + "\" />");
     }
 }
-
 // 2. Implémentation Concrète : Rendu Canvas Pixel
 class CanvasRenderer implements GraphicsEngine {
     @Override
     public void drawLine(int x1, int y1, int x2, int y2) {
         System.out.println("Canvas2D: Tracé ligne de (" + x1 + "," + y1 + ") à (" + x2 + "," + y2 + ")");
     }
-
     @Override
     public void drawRectangle(int x, int y, int width, int height) {
         System.out.println("Canvas2D: Remplissage rectangle en (" + x + "," + y + ") taille " + width + "x" + height);
     }
-
     @Override
     public void drawCircle(int x, int y, int radius) {
         System.out.println("Canvas2D: Dessin cercle en (" + x + "," + y + ") rayon " + radius);
     }
 }
-
 // 3. Abstraction (Graphique haut niveau)
 abstract class Chart {
     protected GraphicsEngine renderer; // Le Pont
-
     public Chart(GraphicsEngine renderer) {
         this.renderer = renderer;
     }
-
     public abstract void draw();
 }
-
 // 4. Abstractions Raffinées
 class BarChart extends Chart {
     public BarChart(GraphicsEngine renderer) {
@@ -225,19 +206,16 @@ class BarChart extends Chart {
         renderer.drawRectangle(40, 0, 20, 80); // Barre 2
     }
 }
-
 class PieChart extends Chart {
     public PieChart(GraphicsEngine renderer) {
         super(renderer);
     }
-
     @Override
     public void draw() {
         System.out.println("--- Rendu du Camembert ---");
         renderer.drawCircle(50, 50, 40); // Contour du camembert
     }
 }
-
 // 5. Client
 public class AnalyticsApp {
     public static void main(String[] args) {
@@ -268,7 +246,7 @@ Un logiciel de gestion documentaire (GED) permet aux utilisateurs d'organiser le
 
 Mélanger le type de comportement du dossier (ex: chiffrement à la volée, suppression automatique après 24h) avec le type de stockage physique (ex: appels API S3 vs écriture disque sur Linux) créerait une hiérarchie intenable. Un `DossierChiffreS3` contiendrait à la fois le code de cryptographie et le code réseau AWS.
 
-### 3. La Solution (sans code)
+### 3. La Solution 
 
 Le patron Bridge permet de séparer les deux dimensions :
 
