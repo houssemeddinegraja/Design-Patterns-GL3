@@ -1,4 +1,4 @@
-# Patron de conception : Facade (Façade)
+# Facade (Façade)
 
 Le patron de conception **Facade** est un patron structurel qui fournit une **interface simplifiée** à un ensemble complexe de classes, une bibliothèque ou un framework.
 
@@ -56,37 +56,31 @@ Le patron **Facade** crée une classe unique (la *Façade*) qui regroupe et orch
 // 1. CLASSES DU SOUS-SYSTÈME COMPLEXE
 // Ces classes gèrent les détails techniques de bas niveau.
 // ===================================================
-
 class VideoFile {
     private String name;
     public VideoFile(String name) { this.name = name; }
     public String getName() { return name; }
 }
-
 class CodecFactory {
     public static String extract(VideoFile file) {
         System.out.println("[Sous-système] Extraction du codec source de " + file.getName());
         return "avi";
     }
 }
-
 class MPEG4CompressionCodec {
     public void compress() {
         System.out.println("[Sous-système] Application de la compression MPEG4...");
     }
 }
-
 class AudioMixer {
     public void fixAudio() {
         System.out.println("[Sous-système] Ajustement et mixage des pistes audio...");
     }
 }
-
 // ===================================================
 // 2. LA FAÇADE
 // Elle orchestre tout le sous-système derrière une méthode simple.
 // ===================================================
-
 class VideoConverterFacade {
     // Méthode simplifiée mise à disposition du client
     public void convertVideo(String fileName, String format) {
@@ -105,12 +99,10 @@ class VideoConverterFacade {
         System.out.println(" Conversion réussie ! Fichier disponible en ." + format + "\n");
     }
 }
-
 // ===================================================
 // 3. CODE CLIENT
 // Le client n'a plus besoin de connaître le sous-système.
 // ===================================================
-
 public class MainFacade {
     public static void main(String[] args) {
         // Au lieu d'instancier et d'enchaîner 4 classes complexes, 
@@ -121,7 +113,7 @@ public class MainFacade {
 }
 ```
 
-> **Remarque (Analogie) :** Le rôle de la Façade est semblable à celui du **Concierge d'un hôtel** : au lieu d'appeler vous-même le restaurant, la compagnie de taxis et la billetterie de spectacle, vous demandez simplement au concierge *"Organisez ma soirée"*, et il se charge de contacter tous les services en coulisses.
+> **Analogie:** Le rôle de la Façade est semblable à celui du **Concierge d'un hôtel** : au lieu d'appeler vous-même le restaurant, la compagnie de taxis et la billetterie de spectacle, vous demandez simplement au concierge *"Organisez ma soirée"*, et il se charge de contacter tous les services en coulisses.
 
 ---
 
