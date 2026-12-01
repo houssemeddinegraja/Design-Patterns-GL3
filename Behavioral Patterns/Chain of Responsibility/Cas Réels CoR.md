@@ -4,6 +4,7 @@ Voici 3 scénarios d'architecture logicielle couramment rencontrés en entrepris
 
 ---
 
+
 ## Cas 1 : Système de Validation de Dépenses en Entreprise (Workflow d'Approbation)
 
 ### Contexte Métier
