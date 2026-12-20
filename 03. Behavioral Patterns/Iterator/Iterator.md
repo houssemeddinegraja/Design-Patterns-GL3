@@ -59,7 +59,7 @@ Extraire le comportement de parcours d'une collection dans un objet séparé app
 
 ### 5. Exemple de Code Java (Parcours d'un Réseau Social : Amis vs Collègues)
 
-```
+```java
 import java.util.ArrayList;
 import java.util.List;
 
